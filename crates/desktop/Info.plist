@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the app bundle's Info.plist by the Tauri bundler. -->
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Used once to centre the map near you, since the phone's real GPS can't be read over USB/Wi-Fi.</string>
+</dict>
+</plist>

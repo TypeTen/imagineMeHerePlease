@@ -3,3 +3,11 @@
 *.gpx.local
 .DS_Store
 .claude/settings.local.json
+
+# Local secrets (MapTiler key etc.) — never commit
+.env
+.env.*
+!.env.example
+
+# Tauri
+crates/desktop/gen/

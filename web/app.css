@@ -149,6 +149,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #status { min-height: 1.4em; font-size: 12px; }
 #status.error { color: var(--theme-danger); }
 
+/* Confirmation dialog */
+dialog#ask {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  padding: 16px 18px 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  box-shadow: 0 10px 30px rgba(0,0,0,.3);
+}
+dialog#ask::backdrop { background: rgba(42, 42, 42, .45); }
+dialog#ask .row { justify-content: flex-end; }
+
 /* Toggle switch */
 .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; margin-bottom: 4px; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }

@@ -1,0 +1,18 @@
+[package]
+name = "imhp"
+description = "Small, fast GPS location spoofer for iOS 17+ devices (USB or Wi-Fi), for testing location-aware apps."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "imhp"
+path = "src/main.rs"
+
+[dependencies]
+imhp-core.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+tracing-subscriber.workspace = true
+clap = { version = "4.6", features = ["derive", "env"] }

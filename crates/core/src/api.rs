@@ -1,16 +1,27 @@
-//! `imhp serve`: a localhost-only map UI.
+//! The map UI and its JSON API, shared by `imhp serve` and the desktop app.
 //!
-//! Security model - the server can move a real phone's GPS, so:
-//! * binds to 127.0.0.1 only (never 0.0.0.0);
-//! * every API call needs a random per-run token (constant-time compared),
-//!   which only appears in the URL printed to your terminal;
-//! * `Host` must be 127.0.0.1/localhost on our port (blocks DNS rebinding);
-//! * a cross-site `Origin` is rejected on all API requests;
-//! * strict CSP; the only third-party code is Leaflet, pinned with SRI.
+//! The same [`router`] is mounted two ways:
+//!
+//! * **`imhp serve`** ([`Access::Token`]) — over TCP on 127.0.0.1. Because the
+//!   server can move a real phone's GPS:
+//!   - it binds to 127.0.0.1 only (never 0.0.0.0);
+//!   - every API/tile call needs a random per-run token (constant-time
+//!     compared) that only appears in the URL printed to your terminal;
+//!   - `Host` must be 127.0.0.1/localhost on our port (blocks DNS rebinding);
+//!   - a cross-site `Origin` is rejected on all API requests.
+//! * **Desktop app** ([`Access::Desktop`]) — handed requests in-process through
+//!   a private URL scheme of the app's own webview. There is no socket, so no
+//!   token is needed.
+//!
+//! In both, all code and assets are bundled (no CDN), a strict CSP applies, and
+//! map tiles are fetched by the backend ([`crate::tiles`]) so API keys never
+//! reach the page.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant};
@@ -18,7 +29,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
@@ -34,24 +45,84 @@ use crate::library::{Library, SavedRoute};
 use crate::potter::{self, Potter};
 use crate::route::{RoutePlayer, parse_gpx, to_gpx};
 use crate::session::{self, Session};
+use crate::tiles::Tiles;
 
-const INDEX_HTML: &str = include_str!("web/index.html");
-const APP_JS: &str = include_str!("web/app.js");
-const APP_CSS: &str = include_str!("web/app.css");
+/// Every static file the UI needs, embedded at compile time.
+const ASSETS: &[(&str, &str, &[u8])] = &[
+    ("/", "text/html; charset=utf-8", include_bytes!("../../../web/index.html")),
+    ("/app.js", "text/javascript; charset=utf-8", include_bytes!("../../../web/app.js")),
+    ("/app.css", "text/css; charset=utf-8", include_bytes!("../../../web/app.css")),
+    (
+        "/vendor/leaflet/leaflet.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../../web/vendor/leaflet/leaflet.js"),
+    ),
+    (
+        "/vendor/leaflet/leaflet.css",
+        "text/css; charset=utf-8",
+        include_bytes!("../../../web/vendor/leaflet/leaflet.css"),
+    ),
+    (
+        "/vendor/leaflet/images/marker-icon.png",
+        "image/png",
+        include_bytes!("../../../web/vendor/leaflet/images/marker-icon.png"),
+    ),
+    (
+        "/vendor/leaflet/images/marker-icon-2x.png",
+        "image/png",
+        include_bytes!("../../../web/vendor/leaflet/images/marker-icon-2x.png"),
+    ),
+    (
+        "/vendor/leaflet/images/marker-shadow.png",
+        "image/png",
+        include_bytes!("../../../web/vendor/leaflet/images/marker-shadow.png"),
+    ),
+    ("/vendor/leaflet/images/layers.png", "image/png", include_bytes!("../../../web/vendor/leaflet/images/layers.png")),
+    (
+        "/vendor/leaflet/images/layers-2x.png",
+        "image/png",
+        include_bytes!("../../../web/vendor/leaflet/images/layers-2x.png"),
+    ),
+];
 
+/// Everything is same-origin: no CDN, and tiles come through our own proxy.
 const CSP: &str = "default-src 'none'; \
-    script-src 'self' https://unpkg.com; \
-    style-src 'self' https://unpkg.com; \
-    img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; \
+    script-src 'self'; \
+    style-src 'self'; \
+    img-src 'self' data: blob:; \
     connect-src 'self'; \
     base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-struct App {
-    token: String,
-    port: u16,
+/// How the router is reached, which decides what it must defend against.
+#[derive(Debug, Clone)]
+pub enum Access {
+    /// `imhp serve`: TCP on 127.0.0.1 with a per-run token.
+    Token { token: String, port: u16 },
+    /// Desktop app: requests arrive in-process from the app's own webview.
+    Desktop,
+}
+
+/// Saves a file somewhere the user chooses (desktop: a native Save dialog).
+/// Resolves to the saved path, or `None` if the user cancelled.
+pub type Saver =
+    Arc<dyn Fn(String, Vec<u8>) -> Pin<Box<dyn Future<Output = Result<Option<PathBuf>>> + Send>> + Send + Sync>;
+
+pub struct AppConfig {
+    pub selector: Selector,
+    pub opts: session::Options,
+    pub library_path: PathBuf,
+    pub access: Access,
+    pub saver: Option<Saver>,
+}
+
+/// Shared state behind the UI: device sessions, playbacks, library, tiles.
+pub struct App {
+    access: Access,
     selector: Selector,
     opts: session::Options,
     library_path: PathBuf,
+    saver: Option<Saver>,
+    tiles: Tiles,
     /// Serialises read-modify-write cycles on the library file.
     library_lock: Mutex<()>,
     sessions: Mutex<HashMap<String, Session>>,
@@ -61,6 +132,67 @@ struct App {
 }
 
 type Shared = Arc<App>;
+
+impl App {
+    pub fn new(cfg: AppConfig) -> Result<Arc<Self>> {
+        Ok(Arc::new(Self {
+            access: cfg.access,
+            selector: cfg.selector,
+            opts: cfg.opts,
+            library_path: cfg.library_path,
+            saver: cfg.saver,
+            tiles: Tiles::from_env()?,
+            library_lock: Mutex::default(),
+            sessions: Mutex::default(),
+            playback: Mutex::default(),
+            next_playback_id: AtomicU64::new(1),
+            last: Mutex::default(),
+        }))
+    }
+
+    /// True if any device is currently being spoofed.
+    pub async fn any_spoofing(&self) -> bool {
+        !self.last.lock().await.is_empty()
+    }
+
+    /// Pauses or resumes every running route/potter. Returns how many changed.
+    pub async fn pause_all(&self, paused: bool) -> usize {
+        let playback = self.playback.lock().await;
+        let mut n = 0;
+        for pb in playback.values().filter(|p| !p.abort.is_finished()) {
+            let mut st = lock(&pb.state);
+            if st.paused != paused {
+                st.set_paused(paused);
+                n += 1;
+            }
+            drop(st);
+            pb.wake.notify_one();
+        }
+        n
+    }
+
+    /// Stops everything and returns every device to its real GPS.
+    pub async fn stop_all(&self) {
+        for (_, pb) in self.playback.lock().await.drain() {
+            pb.abort.abort();
+        }
+        for s in self.sessions.lock().await.values() {
+            let _ = s.clear().await;
+        }
+        self.last.lock().await.clear();
+    }
+
+    /// Clears every simulated location and closes device connections (on exit).
+    pub async fn shutdown(&self) {
+        for (_, pb) in self.playback.lock().await.drain() {
+            pb.abort.abort();
+        }
+        for s in self.sessions.lock().await.drain().map(|(_, s)| s) {
+            s.shutdown().await;
+        }
+        self.last.lock().await.clear();
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -199,33 +331,10 @@ fn lock<T>(m: &StdMutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-pub async fn serve(
-    port: u16,
-    open_browser: bool,
-    selector: Selector,
-    opts: session::Options,
-    library_path: PathBuf,
-) -> Result<()> {
-    let listener = tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port)))
-        .await
-        .with_context(|| format!("binding 127.0.0.1:{port}"))?;
-    let port = listener.local_addr()?.port();
-    let token = random_token()?;
-
-    let app = Arc::new(App {
-        token,
-        port,
-        selector,
-        opts,
-        library_path,
-        library_lock: Mutex::default(),
-        sessions: Mutex::default(),
-        playback: Mutex::default(),
-        next_playback_id: AtomicU64::new(1),
-        last: Mutex::default(),
-    });
-
+/// Builds the UI + API router for `app`, applying the guards its [`Access`] needs.
+pub fn router(app: Arc<App>) -> Router {
     let api = Router::new()
+        .route("/env", get(api_env))
         .route("/devices", get(api_devices))
         .route("/location", post(api_set))
         .route("/clear", post(api_clear))
@@ -240,18 +349,42 @@ pub async fn serve(
         .route("/playback/path", get(api_playback_path))
         .route("/gpx/import", post(api_gpx_import))
         .route("/gpx/export", post(api_gpx_export))
+        .route("/gpx/save", post(api_gpx_save))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
         .layer(middleware::from_fn_with_state(app.clone(), require_token));
 
-    let router = Router::new()
-        .route("/", get(|| async { asset(INDEX_HTML, "text/html; charset=utf-8") }))
-        .route("/app.js", get(|| async { asset(APP_JS, "text/javascript; charset=utf-8") }))
-        .route("/app.css", get(|| async { asset(APP_CSS, "text/css; charset=utf-8") }))
+    Router::new()
         .nest("/api", api)
+        .route("/tiles/{z}/{x}/{y}", get(tile))
+        .fallback(get(static_asset))
         .layer(middleware::from_fn_with_state(app.clone(), guard_host))
-        .with_state(app.clone());
+        .with_state(app)
+}
 
-    let url = format!("http://127.0.0.1:{port}/#{}", app.token);
+/// `imhp serve`: the UI over TCP on 127.0.0.1, until Ctrl-C.
+pub async fn serve(
+    port: u16,
+    open_browser: bool,
+    selector: Selector,
+    opts: session::Options,
+    library_path: PathBuf,
+) -> Result<()> {
+    let listener = tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port)))
+        .await
+        .with_context(|| format!("binding 127.0.0.1:{port}"))?;
+    let port = listener.local_addr()?.port();
+    let token = random_token()?;
+
+    let app = App::new(AppConfig {
+        selector,
+        opts,
+        library_path,
+        access: Access::Token { token: token.clone(), port },
+        saver: None,
+    })?;
+    eprintln!("Map tiles: {}", app.tiles.provider_name());
+
+    let url = format!("http://127.0.0.1:{port}/#{token}");
     eprintln!("Map UI: {url}");
     eprintln!("(the token in the URL is your access key for this run - don't share it)");
     if open_browser {
@@ -259,13 +392,11 @@ pub async fn serve(
     }
 
     let shutdown_app = app.clone();
-    axum::serve(listener, router)
+    axum::serve(listener, router(app))
         .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
             eprintln!("\nClearing simulated locations…");
-            for s in shutdown_app.sessions.lock().await.values() {
-                s.shutdown().await;
-            }
+            shutdown_app.shutdown().await;
         })
         .await?;
     Ok(())
@@ -293,17 +424,66 @@ fn open_url(url: &str) {
     let _ = url;
 }
 
-fn asset(body: &'static str, ctype: &'static str) -> Response {
+/// Serves the embedded UI files.
+async fn static_asset(uri: Uri) -> Response {
+    let path = match uri.path() {
+        "/index.html" => "/",
+        p => p,
+    };
+    let Some((_, ctype, body)) = ASSETS.iter().find(|(p, _, _)| *p == path) else {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    };
     let mut r = body.into_response();
     let h = r.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static(ctype));
     h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP));
     h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
-    // OSM's tile policy requires a Referer; send only our origin
-    // (http://127.0.0.1:PORT/). The token is in the fragment, which is never sent.
-    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("strict-origin-when-cross-origin"));
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     r
+}
+
+#[derive(Deserialize)]
+struct TileAuth {
+    t: Option<String>,
+}
+
+/// Map tiles, fetched by the backend so the provider key never reaches the page.
+/// `<img>` requests can't send headers, so under [`Access::Token`] the token
+/// comes as `?t=`.
+async fn tile(
+    State(app): State<Shared>,
+    Path((z, x, y)): Path<(u8, u32, String)>,
+    Query(auth): Query<TileAuth>,
+) -> Response {
+    if let Access::Token { token, .. } = &app.access {
+        let presented = auth.t.as_deref().unwrap_or_default().as_bytes();
+        if !bool::from(presented.ct_eq(token.as_bytes())) {
+            return (StatusCode::FORBIDDEN, "forbidden").into_response();
+        }
+    }
+    let Ok(y) = y.trim_end_matches(".png").parse::<u32>() else {
+        return (StatusCode::BAD_REQUEST, "bad tile").into_response();
+    };
+    if crate::tiles::validate(z, x, y, app.tiles.info().max_zoom).is_err() {
+        return (StatusCode::BAD_REQUEST, "bad tile").into_response();
+    }
+    match app.tiles.get(z, x, y).await {
+        Ok(t) => {
+            let mut r = t.bytes.into_response();
+            let h = r.headers_mut();
+            if let Ok(v) = HeaderValue::from_str(&t.content_type) {
+                h.insert(header::CONTENT_TYPE, v);
+            }
+            h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=86400"));
+            h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+            r
+        }
+        Err(e) => {
+            tracing::debug!("tile {z}/{x}/{y}: {e:#}");
+            (StatusCode::BAD_GATEWAY, "tile unavailable").into_response()
+        }
+    }
 }
 
 // ---------- middleware ----------
@@ -323,17 +503,21 @@ fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
 }
 
 async fn guard_host(State(app): State<Shared>, req: Request, next: Next) -> Response {
-    if !host_ok(req.headers(), app.port) {
+    if let Access::Token { port, .. } = &app.access
+        && !host_ok(req.headers(), *port)
+    {
         return (StatusCode::MISDIRECTED_REQUEST, "bad host").into_response();
     }
     next.run(req).await
 }
 
 async fn require_token(State(app): State<Shared>, req: Request, next: Next) -> Response {
-    let presented = req.headers().get("x-imhp-token").map(|v| v.as_bytes()).unwrap_or_default();
-    let valid: bool = presented.ct_eq(app.token.as_bytes()).into();
-    if !valid || !origin_ok(req.headers(), app.port) {
-        return (StatusCode::FORBIDDEN, "forbidden").into_response();
+    if let Access::Token { token, port } = &app.access {
+        let presented = req.headers().get("x-imhp-token").map(|v| v.as_bytes()).unwrap_or_default();
+        let valid: bool = presented.ct_eq(token.as_bytes()).into();
+        if !valid || !origin_ok(req.headers(), *port) {
+            return (StatusCode::FORBIDDEN, "forbidden").into_response();
+        }
     }
     next.run(req).await
 }
@@ -809,6 +993,32 @@ async fn api_gpx_export(Json(req): Json<ExportReq>) -> Result<Response, ApiError
         HeaderValue::from_str(&format!("attachment; filename=\"{}.gpx\"", req.name))?,
     );
     Ok(r)
+}
+
+/// Desktop: writes the GPX via a native Save dialog (webview downloads don't work there).
+async fn api_gpx_save(State(app): State<Shared>, Json(req): Json<ExportReq>) -> ApiResult<serde_json::Value> {
+    let saver = app.saver.clone().context("saving files isn't available here; use Export instead")?;
+    crate::library::validate_name(&req.name)?;
+    let route = SavedRoute::try_from(req.route)?;
+    let gpx = to_gpx(&req.name, &route.path())?;
+    let saved = saver(format!("{}.gpx", req.name), gpx).await?;
+    Ok(Json(serde_json::json!({ "saved": saved.map(|p| p.display().to_string()) })))
+}
+
+#[derive(Serialize)]
+struct EnvResp {
+    desktop: bool,
+    can_save: bool,
+    tiles: crate::tiles::TileInfo,
+}
+
+/// What the page needs to know about where it's running.
+async fn api_env(State(app): State<Shared>) -> Json<EnvResp> {
+    Json(EnvResp {
+        desktop: matches!(app.access, Access::Desktop),
+        can_save: app.saver.is_some(),
+        tiles: app.tiles.info(),
+    })
 }
 
 #[cfg(test)]

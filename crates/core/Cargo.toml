@@ -1,0 +1,51 @@
+[package]
+name = "imhp-core"
+description = "Engine and local API for Imagine Me Here Please: iOS 17+ GPS spoofing over USB/Wi-Fi."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+# Pure-Rust implementation of Apple's device protocols (usbmuxd, lockdown,
+# CoreDeviceProxy tunnel, RSD, DVT instruments). Only the features we use are
+# enabled to keep the build and attack surface small.
+idevice = { version = "0.1.68", default-features = false, features = [
+    "aws-lc",
+    "amfi",
+    "usbmuxd",
+    "tcp",
+    "core_device_proxy",
+    "tunnel_tcp_stack",
+    "rsd",
+    "dvt",
+    "location_simulation",
+    "mobile_image_mounter",
+    "tss",
+] }
+
+tokio.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+axum.workspace = true
+
+clap = { version = "4.6", features = ["derive", "env"] }
+toml = "1.2"
+plist = "1.7"
+directories = "6.0"
+
+gpx = "0.10"
+geo-types = "0.7"
+
+getrandom = "0.3"
+subtle = "2.6"
+
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+sha2 = "0.11"
+
+[dev-dependencies]
+tempfile = "3"
+tower.workspace = true

@@ -19,6 +19,20 @@ const setStatus = (msg, isError = false) => {
   $("status").className = isError ? "error" : "";
 };
 const fail = (e) => setStatus(e.message || String(e), true);
+
+/** In-page replacement for confirm(), which app webviews don't all support. */
+function ask(message) {
+  const dlg = $("ask");
+  $("ask-message").textContent = message;
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+    dlg.returnValue = "cancel"; // Esc also cancels
+    dlg.showModal();
+    $("ask-ok").focus();
+  });
+}
+$("ask-ok").onclick = () => $("ask").close("ok");
+$("ask-cancel").onclick = () => $("ask").close("cancel");
 const store = {
   get(k) {
     try {
@@ -112,12 +126,20 @@ const map = L.map("map").setView(
   savedView ? [savedView.lat, savedView.lon] : [51.5074, -0.1278],
   savedView ? savedView.z : 13,
 );
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  // Required by https://operations.osmfoundation.org/policies/tiles/
-  referrerPolicy: "strict-origin-when-cross-origin",
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
+/**
+ * Tiles come from our own backend (`/tiles/...`), which fetches them from the
+ * provider with the API key and User-Agent, so neither ever reaches the page.
+ * Under `imhp serve`, <img> requests can't send headers, so the token rides
+ * along as `?t=`.
+ */
+function addTiles(info) {
+  const auth = TOKEN ? `?t=${encodeURIComponent(TOKEN)}` : "";
+  L.tileLayer(`/tiles/{z}/{x}/{y}${auth}`, {
+    maxZoom: info.max_zoom,
+    attribution: info.attribution,
+  }).addTo(map);
+}
+
 map.on("moveend", () => {
   const c = map.getCenter();
   store.set(VIEW_KEY, JSON.stringify({ lat: c.lat, lon: c.lng, z: map.getZoom() }));
@@ -671,8 +693,8 @@ function setRoute(coords, closed) {
   if (coords.length) map.fitBounds(L.latLngBounds(coords.map((c) => [c.lat, c.lon])), { padding: [30, 30], maxZoom: 17 });
 }
 
-function startPlanning() {
-  if (route.coords.length && !confirm("Discard the current route and plan a new one?")) return;
+async function startPlanning() {
+  if (route.coords.length && !(await ask("Discard the current route and plan a new one?"))) return;
   setRoute([], false);
   route.planning = true;
   $("map").classList.add("planning");
@@ -721,8 +743,8 @@ $("finish").onclick = () => {
   setStatus(route.coords.length >= 2 ? "Route ready." : "");
 };
 $("undo").onclick = () => removePoint(route.coords.length - 1);
-$("route-clear").onclick = () => {
-  if (route.coords.length && !confirm("Discard the current route?")) return;
+$("route-clear").onclick = async () => {
+  if (route.coords.length && !(await ask("Discard the current route?"))) return;
   stopPlanning();
   setRoute([], false);
 };
@@ -764,6 +786,12 @@ $("gpx").addEventListener("change", async (e) => {
 $("export").onclick = async () => {
   try {
     const name = $("route-name").value.trim() || "route";
+    if (env.can_save) {
+      // Desktop app: native Save dialog.
+      const { saved } = await api("/gpx/save", { method: "POST", json: { name, ...routeBody() } });
+      setStatus(saved ? `Saved ${saved}` : "Export cancelled.");
+      return;
+    }
     const blob = await api("/gpx/export", { method: "POST", json: { name, ...routeBody() } });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -824,14 +852,14 @@ function renderLibrary({ presets = {}, routes = {} }) {
         name,
         `${r.points.length} pts${r.closed ? " ◦ loop" : ""}`,
         "Load into the planner",
-        () => {
-          if (route.coords.length && !confirm(`Replace the current route with “${name}”?`)) return;
+        async () => {
+          if (route.coords.length && !(await ask(`Replace the current route with “${name}”?`))) return;
           stopPlanning();
           setRoute(r.points, r.closed);
           $("route-name").value = name;
         },
-        () => {
-          if (confirm(`Delete saved route “${name}”?`)) {
+        async () => {
+          if (await ask(`Delete saved route “${name}”?`)) {
             void mutateLibrary(`/routes/${encodeURIComponent(name)}`, { method: "DELETE" });
           }
         },
@@ -947,11 +975,21 @@ function centreOnStart() {
   );
 }
 
+/** Where we're running: `imhp serve` in a browser, or the desktop app. */
+let env = { desktop: false, can_save: false };
+
 setMode(mode);
-if (TOKEN) {
+(async () => {
+  try {
+    env = await api("/env");
+  } catch {
+    // Under `imhp serve` this fails without the token from the printed URL.
+    setStatus("Missing access token - open the exact URL printed by `imhp serve`.", true);
+    return;
+  }
+  document.documentElement.classList.toggle("desktop", env.desktop);
+  addTiles(env.tiles);
   // Centre after the first device poll, so a phone that's already spoofing wins.
   loadDevices().catch(fail).finally(centreOnStart);
   api("/library").then(renderLibrary).catch(fail);
-} else {
-  setStatus("Missing access token - open the exact URL printed by `imhp serve`.", true);
-}
+})();

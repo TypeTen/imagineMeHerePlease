@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Imagine Me Here Please</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <!-- Leaflet 1.9.4, bundled (web/vendor/leaflet, BSD-2-Clause) - no CDN at runtime. -->
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
@@ -150,8 +150,16 @@
   </aside>
   <main id="map"></main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <!-- In-page confirmation (native confirm() isn't reliable in app webviews). -->
+  <dialog id="ask" aria-labelledby="ask-message">
+    <p id="ask-message"></p>
+    <div class="row">
+      <button type="button" id="ask-cancel">Cancel</button>
+      <button type="button" id="ask-ok" class="primary">OK</button>
+    </div>
+  </dialog>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

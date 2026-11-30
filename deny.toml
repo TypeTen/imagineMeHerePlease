@@ -22,9 +22,16 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Our own workspace crates are `publish = false` and carry no licence field yet.
+[licenses.private]
+ignore = true
+
 [bans]
+# Tauri pulls in several versions of common crates; worth watching, not failing on.
 multiple-versions = "warn"
 wildcards = "deny"
+# Workspace path dependencies (imhp-core) aren't real wildcards.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

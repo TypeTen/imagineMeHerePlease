@@ -3,24 +3,15 @@
 
 #![forbid(unsafe_code)]
 
-mod ddi;
-mod device;
-mod geo;
-mod library;
-mod potter;
-mod route;
-mod server;
-mod session;
-
 use std::net::IpAddr;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
-
-use crate::geo::Coord;
-use crate::library::{Library, SavedRoute};
-use crate::session::Session;
+use imhp_core::geo::Coord;
+use imhp_core::library::{Library, SavedRoute};
+use imhp_core::session::Session;
+use imhp_core::{api, ddi, device, library, potter, route, session};
 
 #[derive(Parser)]
 #[command(name = "imhp", version, about = "Spoof GPS on iOS 17+ devices over USB or Wi-Fi")]
@@ -377,7 +368,7 @@ async fn run(cli: Cli) -> Result<()> {
         }
 
         Cmd::Serve { port, no_open } => {
-            server::serve(port, !no_open, selector, opts, library_path).await?;
+            api::serve(port, !no_open, selector, opts, library_path).await?;
         }
 
         Cmd::Preset { cmd } => {
@@ -471,24 +462,22 @@ async fn run(cli: Cli) -> Result<()> {
         },
 
         Cmd::Devmode { cmd } => {
-            use idevice::IdeviceService;
             let t = device::resolve(&selector).await?;
             let provider = t.provider()?;
-            let mut amfi = idevice::amfi::AmfiClient::connect(&*provider).await.context("connecting to AMFI")?;
             match cmd {
                 DevmodeCmd::Status => {
-                    let on = amfi.get_developer_mode_status().await?;
+                    let on = device::devmode(&*provider, device::DevmodeAction::Status).await?;
                     println!("{}: Developer Mode {}", t.udid, if on { "ON" } else { "off" });
                 }
                 DevmodeCmd::Reveal => {
-                    amfi.reveal_developer_mode_option_in_ui().await?;
+                    device::devmode(&*provider, device::DevmodeAction::Reveal).await?;
                     println!(
                         "Done. On the phone: Settings → Privacy & Security → Developer Mode → On.\n\
                          The phone restarts; after unlocking, tap Turn On to confirm."
                     );
                 }
                 DevmodeCmd::Enable => {
-                    amfi.enable_developer_mode().await.context(
+                    device::devmode(&*provider, device::DevmodeAction::Enable).await.context(
                         "enabling Developer Mode (phones with a passcode must use `imhp devmode reveal` + Settings)",
                     )?;
                     println!("Developer Mode enabled - the phone will restart. Confirm the prompt after unlocking.");

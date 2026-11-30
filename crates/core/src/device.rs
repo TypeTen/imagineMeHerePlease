@@ -190,6 +190,32 @@ pub async fn unique_chip_id(provider: &dyn IdeviceProvider) -> Result<u64> {
         .context("UniqueChipID was not an integer")
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum DevmodeAction {
+    /// Returns whether Developer Mode is on.
+    Status,
+    /// Makes the Developer Mode switch appear in Settings → Privacy & Security.
+    Reveal,
+    /// Enables it directly (restarts the phone; only works without a passcode).
+    Enable,
+}
+
+/// Developer Mode helpers via AMFI. Returns the status for `Status`, `true` otherwise.
+pub async fn devmode(provider: &dyn IdeviceProvider, action: DevmodeAction) -> Result<bool> {
+    let mut amfi = idevice::amfi::AmfiClient::connect(provider).await.context("connecting to AMFI")?;
+    Ok(match action {
+        DevmodeAction::Status => amfi.get_developer_mode_status().await?,
+        DevmodeAction::Reveal => {
+            amfi.reveal_developer_mode_option_in_ui().await?;
+            true
+        }
+        DevmodeAction::Enable => {
+            amfi.enable_developer_mode().await?;
+            true
+        }
+    })
+}
+
 /// Bails with a helpful message unless the device runs iOS 17+.
 pub fn require_ios17(info: &DeviceInfo) -> Result<()> {
     match info.ios_major() {

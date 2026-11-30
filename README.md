@@ -2,19 +2,48 @@
 
 A small project that just spoofs GPS location data on connected iPhones (maybe even iPads).
 
-`imhp` is a single Rust binary for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone.
+`imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone.
 
 ## Quick start
 
 (This assumes the iPhone is in Developer mode, if it isn't then read [One-time phone setup](#one-time-phone-setup) first)
 
 ```sh
-cargo install --path .        # installs `imhp`
+cp .env.example .env          # optional: add your MapTiler key (see "Map tiles" below)
+cargo install --path crates/cli   # installs `imhp`
 imhp ddi fetch                # one-time: download the developer disk image (skip if Xcode is installed)
 imhp devices                  # list phones on USB / Wi-Fi
 imhp set 51.5014, -0.1419     # cli-interaction, this just holds the given location until Ctrl-C is pressed
 imhp serve                    # open the map UI in your browser
 ```
+
+### Desktop app
+
+The same map UI as a native app (Tauri), with no local web server:
+
+```sh
+cargo run -p imhp-desktop             # run it
+cargo install tauri-cli --version 2.12.5 --locked   # once, for packaging
+cd crates/desktop && cargo tauri build              # .app/.dmg, .msi/.exe, .AppImage/.deb
+```
+
+Compared with `imhp serve`:
+- **No network port.** The window loads `imhp://localhost/`, and the app answers those requests in-process, so there's no token to copy.
+- **Native Save dialog** for Export GPX.
+- **Tray menu** with Show, Pause all, Resume all, Stop spoofing and Quit. Closing the window while a phone is being spoofed keeps it running in the tray.
+- **Quitting always restores real GPS.**
+
+On Linux you'll need the webview libraries: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`. Unsigned builds show a Gatekeeper or SmartScreen warning the first time; on macOS, right-click the app and choose **Open**.
+
+### Map tiles
+
+Map tiles are fetched by `imhp` itself and handed to the page, so API keys never reach the browser or webview. With a **MapTiler** key it uses MapTiler; without one it falls back to OpenStreetMap.
+
+1. `cp .env.example .env`. `.env` is git-ignored, so it never goes to the remote.
+2. Fill in `IMHP_MAPTILER_KEY` and `IMHP_MAPTILER_USER_AGENT`. The User-Agent must match any restriction set on the key. Optionally set `IMHP_MAPTILER_MAP`, e.g. `outdoor-v2`.
+3. Rebuild. The values are baked into the binary at build time. The same variables set when running override them, and CI can supply them as secrets.
+
+A key built into an app you hand to friends can be extracted from it. MapTiler's User-Agent restriction is a deterrent, not a lock, so use a key just for this, watch its usage, and rotate it if it leaks.
 
 ### One-time phone setup
 
@@ -105,7 +134,10 @@ All of this uses [`idevice`](https://github.com/jkcoxson/idevice), a pure-Rust i
 
 ## Security notes
 
-- **Map server:** binds to `127.0.0.1` only. Every API call needs a random 256-bit token that's generated per run, kept in the URL fragment (never sent over the network or in the Referer header), and compared in constant time. `Host` and `Origin` headers are checked to block DNS-rebinding and cross-site requests. The page sets a strict CSP, and the only third-party script, Leaflet, is pinned with Subresource Integrity. The page sends only its origin (`http://127.0.0.1:PORT/`) as the Referer to other sites, because OpenStreetMap's tile servers require one.
+- **Map server (`imhp serve`):** binds to `127.0.0.1` only. Every API and tile call needs a random 256-bit token that's generated per run, kept in the URL fragment (never sent over the network or in the Referer header), and compared in constant time. `Host` and `Origin` headers are checked to block DNS-rebinding and cross-site requests.
+- **Desktop app:** doesn't listen on any port. Requests from its own webview are answered in-process, and the page has no access to Tauri's native commands.
+- **Page:** everything is same-origin under a strict CSP. Leaflet 1.9.4 is bundled in `web/vendor/` (BSD-2-Clause, checked against its published SRI hashes), and nothing loads from a CDN.
+- **Tile keys:** kept in a git-ignored `.env`, used only by the backend, and never logged. The key is stripped from error messages and only request paths are logged.
 - **Inputs:** coordinates are range-checked when parsed and again at every API boundary. GPX files are size-capped and routes are capped at 50,000 points. DDI manifest paths can't escape their folder. Preset and route names are restricted to `[A-Za-z0-9_-]`, which also keeps the export filename header safe.
 - **DDI download:** `imhp ddi fetch` pulls from a pinned commit of [doronz88/DeveloperDiskImage](https://github.com/doronz88/DeveloperDiskImage) over HTTPS and checks every file's SHA-256 before writing it. If Xcode is installed, its copy is used instead.
 - **Pairing records:** a pairing record gives full access to the device. `imhp` warns if one passed via `--pairing-file` is readable by other users, and never logs one.
@@ -113,11 +145,20 @@ All of this uses [`idevice`](https://github.com/jkcoxson/idevice), a pure-Rust i
 
 ## Development
 
-```sh
-cargo test
-cargo clippy --all-targets
-cargo fmt
 ```
+crates/core      imhp-core: device sessions, DDI, routes, potter, library, tile proxy, and the UI's API
+crates/cli       imhp: the command line (`imhp serve` mounts the API over TCP)
+crates/desktop   imhp-desktop: Tauri app (mounts the same API in-process)
+web/             the UI (HTML/CSS/JS + vendored Leaflet), embedded into both
+```
+
+```sh
+cargo test --workspace
+cargo clippy --workspace --all-targets
+cargo fmt --all
+```
+
+Plain `cargo build` and `cargo test` cover the core and CLI only. Add `-p imhp-desktop` or `--workspace` to include the desktop app.
 
 ## Limitations
 

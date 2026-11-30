@@ -1,57 +1,27 @@
-[package]
-name = "imagine-me-here-please"
-version = "0.1.0"
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/cli", "crates/desktop"]
+# `cargo build` / `cargo test` at the root skip the desktop app, which needs
+# platform webview libraries; build it with `cargo build -p imhp-desktop`.
+default-members = ["crates/core", "crates/cli"]
+
+[workspace.package]
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Small, fast GPS location spoofer for iOS 17+ devices (USB or Wi-Fi), for testing location-aware apps."
 publish = false
 
-[[bin]]
-name = "imhp"
-path = "src/main.rs"
-
-[dependencies]
-# Pure-Rust implementation of Apple's device protocols (usbmuxd, lockdown,
-# CoreDeviceProxy tunnel, RSD, DVT instruments). Only the features we use are
-# enabled to keep the build and attack surface small.
-idevice = { version = "0.1.68", default-features = false, features = [
-    "aws-lc",
-    "amfi",
-    "usbmuxd",
-    "tcp",
-    "core_device_proxy",
-    "tunnel_tcp_stack",
-    "rsd",
-    "dvt",
-    "location_simulation",
-    "mobile_image_mounter",
-    "tss",
-] }
+[workspace.dependencies]
+imhp-core = { path = "crates/core" }
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "fs", "net"] }
-clap = { version = "4.6", features = ["derive", "env"] }
 anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-toml = "1.2"
-plist = "1.7"
-directories = "6.0"
-
-gpx = "0.10"
-geo-types = "0.7"
-
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
-getrandom = "0.3"
-subtle = "2.6"
-
-reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
-sha2 = "0.11"
-
-[dev-dependencies]
-tempfile = "3"
+tower = { version = "0.5", default-features = false, features = ["util"] }
 
 [profile.release]
 lto = "thin"
