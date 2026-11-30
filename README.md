@@ -1,1 +1,107 @@
-# imagineMeHerePlease
+# Imagine Me Here Please
+
+A small project that just spoofs GPS location data on connected iPhones (maybe even iPads).
+
+`imhp` is a single Rust binary for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone.
+
+## Quick start
+
+(This assumes the iPhone is in Developer mode, if it isn't then read [One-time phone setup](#one-time-phone-setup) first)
+
+```sh
+cargo install --path .        # installs `imhp`
+imhp ddi fetch                # one-time: download the developer disk image (skip if Xcode is installed)
+imhp devices                  # list phones on USB / Wi-Fi
+imhp set 51.5014, -0.1419     # cli-interaction, this just holds the given location until Ctrl-C is pressed
+imhp serve                    # open the map UI in your browser
+```
+
+### One-time phone setup
+
+1. Connect the phone over USB, unlock it, and tap **Trust This Computer**.
+2. Turn on Developer Mode. If the phone has never been connected to Xcode (the other way of revealing the dev toggle on your device), the switch is hidden. So you can run `imhp devmode reveal`, first. Then go to **Settings -> Privacy & Security -> Developer Mode -> On**. The phone restarts; confirm when it comes back. Check it with `imhp devmode status`.
+3. *(For Wi-Fi)* In Finder, select the phone and tick **Show this iPhone when on Wi-Fi**. After that the phone appears in `imhp devices` as `wifi` whenever it's on the same network. Wi-Fi needs **iOS 17.4 or later**.
+
+The first time you spoof, `imhp` mounts Apple's personalised Developer Disk Image. This happens *generally* once per phone reboot and needs internet access to reach Apple's signing server.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `imhp devices` | List connected devices, with transport, iOS version and name |
+| `imhp set <LAT> <LON>` / `imhp set <LAT,LON>` / `imhp set <preset>` | Spoof one location and hold it until Ctrl-C, then restore real GPS |
+| `imhp clear` | Restore real GPS |
+| `imhp route <trip.gpx \| saved-name> --speed 1.4 [--repeat] [--interval 1]` | Move along a GPX file or saved route at the given speed in metres per second (m/s), sending a position every `--interval` seconds |
+| `imhp potter <LAT> <LON> \| <preset> [--speed 1.4] [--turn-every 5] [--max-turn 40] [--interval 1]` | Wander aimlessly from a start point until Ctrl-C (see *Potter about* below) |
+| `imhp serve [--port N]` | Map UI on `127.0.0.1` (see below) |
+| `imhp preset add <name> <LAT> <LON>` / `list` / `remove` / `path` | Manage saved locations |
+| `imhp routes list` / `import <file> <name>` / `export <name> [-o file]` / `remove <name>` | Manage saved routes |
+| `imhp devmode status` / `reveal` / `enable` | Developer Mode helpers (`enable` restarts the phone and only works without a passcode) |
+| `imhp ddi fetch` / `status` / `mount` | Developer Disk Image helpers |
+
+### Map UI (`imhp serve`)
+
+- **Modes: Point ◦ Route ◦ Potter about.** Pick a mode, set it up, then turn on **Spoof location**. Nothing reaches the phone until you do, and turning it off always restores real GPS.
+- **Point.** Clicking the map, entering coordinates or picking a preset only moves the pin. While spoofing is on, dragging or moving the pin updates the phone straight away.
+- **Potter about.** Wanders from the pin at the chosen speed so you can test tracking without setting anything up. Every 5s (adjustable) it picks a random turn of up to ±40° (adjustable) and eases into it over the interval. Repeated small turns walk a straight line, repeated full turns walk a circle, and most of the time it's somewhere in between. A dotted trail shows where it's been.
+- **Live position.** While a route or potter run is going, a marker with a direction arrow shows where the phone is. It glides smoothly between updates. A progress line shows the lap, the percentage done, elapsed and total time and the distance; for pottering it shows distance, time and heading.
+- **Pause / Step.** **⏸ Pause** (or <kbd>P</kbd>) freezes a route or potter run where it is, and the phone holds that exact spot for as long as you like, so you can debug a problem area. The held coordinates are shown with a **Copy** button. **Step** moves on by one update's worth of travel and holds again, so you can creep through a tricky section. **▶ Resume** carries on from the same spot. Paused time doesn't count towards elapsed time.
+- **Update interval** (default **1 s**) sets how often a route or potter run sends the phone a new position; each update moves it *speed × interval* metres. 1s matches a real iPhone's GPS, so leave it there for realistic journeys. Lower it for smoother movement, or raise it to test how an app copes with sparse fixes, gaps and late geofence events. ⚠️ **At the extremes this stops being realistic.** ⚠️ Below about 0.5s, apps may throttle or coalesce updates and you pay for it in traffic and battery. Long intervals, or high speeds, produce big jumps (31 m/s every 60s is about 1.9 km per update), which apps may treat as lost signal, discard, or flag as spoofed. The UI warns when you pick such values. On intervals over 2s the map marker jumps with the phone instead of gliding.
+- **Plan route.** Click to add waypoints, drag them to adjust and right-click to delete one. <kbd>⌘Z</kbd> or <kbd>Backspace</kbd> undoes the last point. To finish, click the green first point to close the loop, or press **Finish** / <kbd>Esc</kbd> to leave the route open-ended. You can drag waypoints after finishing too.
+- **Playing a route.** In Route mode, turning spoofing on plays the route at the chosen speed in m/s. Presets are provided: Walk 1.4, Run 3, Cycle 5, City drive 13 and Motorway 31. A route that ends without repeating holds its last point until you switch off.
+- **Repeat route when it finishes** starts the route again each time it ends. A closed loop goes round continuously; an open route jumps from its last point back to its first.
+- **On first open**, the map centres on the phone's spoofed location if it has one. iOS doesn't let a computer read the phone's real GPS, so otherwise the map centres on the computer's location (your browser asks for permission), since the phone is normally nearby. If you decline, it reopens where you last left it.
+- **Save / Import GPX / Export GPX.** Routes are saved to your library so the CLI can use them too (`imhp route <name>`). Imported GPX tracks become editable. Tracks with more than 400 points are shown as a line only.
+
+### Global options
+
+- `--udid <UDID>`: choose a device. This is required if more than one is connected; `imhp` won't guess.
+- `--via usb|wifi`: only use one transport.
+- `--host <IP> --pairing-file <FILE>`: connect straight to a phone's IP without going through usbmuxd, e.g. across a VPN. On macOS, pairing records live in `/var/db/lockdown/`.
+- `--ddi <DIR>`: use a specific DDI folder. Both Xcode's layout and a flat layout work.
+- `-v` / `-vv`, or `IMHP_LOG=debug`: more logging.
+
+- `--library <FILE>` (or `IMHP_LIBRARY`): use a different library file.
+
+Presets and routes live together in one TOML library. Run `imhp preset path` to see where; on macOS it's `~/Library/Application Support/imhp/library.toml`. An older `presets.toml` in the same folder is still read.
+
+```toml
+[presets.office]
+lat = 50.5
+lon = -0.1
+
+[routes.park-loop]
+closed = true
+points = [{ lat = 50.2, lon = -0.12 }, { lat = 50.2, lon = -0.13 }, { lat = 50.505, lon = -0.14 }]
+```
+
+## How it works
+
+```
+imhp ──usbmuxd (USB or Wi-Fi) -> lockdownd -> CoreDeviceProxy tunnel (CDTunnel)
+     ──userspace TCP/IP -> RemoteServiceDiscovery -> DVT instruments -> LocationSimulation
+```
+
+All of this uses [`idevice`](https://github.com/jkcoxson/idevice), a pure-Rust implementation of Apple's device protocols. That means no libimobiledevice, no Python and no root/TUN device. iOS only keeps a simulated location while the instruments connection stays open, so each device gets a small session task. It re-sends the position every 5 seconds and clears it on exit.
+
+## Security notes
+
+- **Map server:** binds to `127.0.0.1` only. Every API call needs a random 256-bit token that's generated per run, kept in the URL fragment (never sent over the network or in the Referer header), and compared in constant time. `Host` and `Origin` headers are checked to block DNS-rebinding and cross-site requests. The page sets a strict CSP, and the only third-party script, Leaflet, is pinned with Subresource Integrity. The page sends only its origin (`http://127.0.0.1:PORT/`) as the Referer to other sites, because OpenStreetMap's tile servers require one.
+- **Inputs:** coordinates are range-checked when parsed and again at every API boundary. GPX files are size-capped and routes are capped at 50,000 points. DDI manifest paths can't escape their folder. Preset and route names are restricted to `[A-Za-z0-9_-]`, which also keeps the export filename header safe.
+- **DDI download:** `imhp ddi fetch` pulls from a pinned commit of [doronz88/DeveloperDiskImage](https://github.com/doronz88/DeveloperDiskImage) over HTTPS and checks every file's SHA-256 before writing it. If Xcode is installed, its copy is used instead.
+- **Pairing records:** a pairing record gives full access to the device. `imhp` warns if one passed via `--pairing-file` is readable by other users, and never logs one.
+- **Code:** `#![forbid(unsafe_code)]`. Only the `idevice` features this tool needs are enabled. CI runs `cargo deny` (RustSec advisories, licences, sources).
+
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets
+cargo fmt
+```
+
+## Limitations
+
+- iOS 17 and later only, by design.
+- One `imhp` process can drive several devices (the map UI has a device picker). The CLI commands drive one device at a time; to do more at once, run several with different `--udid`.
+- Some apps detect simulated locations (`CLLocation.sourceInformation.isSimulatedBySoftware`). That's expected, and it's useful for testing your app's own behaviour when it happens.

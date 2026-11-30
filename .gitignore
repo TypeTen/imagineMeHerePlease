@@ -1,0 +1,5 @@
+/target
+*.pairing.plist
+*.gpx.local
+.DS_Store
+.claude/settings.local.json

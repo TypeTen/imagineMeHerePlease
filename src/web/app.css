@@ -1,0 +1,279 @@
+/* Woodland theme. #cceebb (--theme-colour-main) is identical in light and dark;
+   everything else adapts. Colour pairs used for text meet WCAG AA (≥ 4.5:1). */
+:root {
+  color-scheme: light;
+
+  /* Palette */
+  --theme-white: 230, 230, 230;
+  --theme-dark-grey: 42, 42, 42;
+  --theme-colour-main: #cceebb;
+  --theme-colour-main-shade: #646f4b;
+  --theme-colour-alt: #7bb2d9;
+  --theme-colour-alt-shade: #3a56b3;
+  --theme-colour-sub: #46351d;
+  --theme-colour-sub-alt: #3e2a0f;
+
+  /* Roles */
+  --theme-bg: var(--theme-colour-main);
+  --theme-text: var(--theme-colour-sub);
+  --theme-text-muted: rgba(70, 53, 29, 0.82);
+  --theme-text-label: var(--theme-colour-main);
+  --theme-heading-bg: var(--theme-colour-sub);
+  /* Main shade, darkened a touch so light text on it passes AA. */
+  --theme-input: #5f6947;
+  --theme-input-text: rgb(var(--theme-white));
+  --theme-input-border: transparent;
+  --theme-button: var(--theme-colour-sub);
+  --theme-button-text: rgb(var(--theme-white));
+  --theme-button-alt: var(--theme-colour-sub-alt);
+  --theme-button-alt-text: rgb(var(--theme-white));
+  --theme-border: rgba(70, 53, 29, 0.35);
+  --theme-danger: #8f2d1a;
+  --theme-switch-off: rgba(70, 53, 29, 0.35);
+  --theme-switch-on: var(--theme-colour-main-shade);
+  --theme-route: var(--theme-colour-alt-shade);
+  --theme-waypoint: var(--theme-colour-alt-shade);
+  --theme-waypoint-first: var(--theme-colour-main-shade);
+  --theme-live: var(--theme-colour-alt-shade);
+  --theme-trail: var(--theme-colour-sub);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --theme-bg: var(--theme-colour-main-shade);
+    --theme-text: rgb(var(--theme-white));
+    --theme-text-muted: rgba(var(--theme-white), 0.72);
+    --theme-heading-bg: var(--theme-colour-sub);
+    --theme-border: rgba(var(--theme-white), 0.2);
+    --theme-input-border: rgba(204, 238, 187, 0.35);
+    --theme-danger: #f0a08a;
+    --theme-switch-off: rgba(var(--theme-white), 0.25);
+    --theme-switch-on: var(--theme-colour-main);
+    --theme-route: var(--theme-colour-alt);
+    --theme-waypoint: var(--theme-colour-alt);
+    --theme-waypoint-first: var(--theme-colour-main);
+    --theme-live: var(--theme-colour-alt);
+    --theme-trail: var(--theme-colour-sub-alt);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+#panel {
+  width: 340px;
+  flex: none;
+  overflow-y: auto;
+  padding: 16px;
+  border-right: 1px solid var(--theme-border);
+  background: var(--theme-bg);
+}
+#map { flex: 1; }
+h1 { font-size: 17px; margin: 0 0 16px; }
+h2 {
+  display: inline-block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--theme-text-label);
+  background: var(--theme-heading-bg);
+  border-radius: 4px;
+  padding: 2px 8px;
+  margin: 0 0 10px;
+}
+h2 label { font: inherit; color: inherit; }
+section { margin-bottom: 22px; }
+label.inline { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 6px; cursor: pointer; }
+.row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.muted { color: var(--theme-text-muted); font-size: 12px; margin: 4px 0 8px; }
+kbd {
+  font: 11px ui-monospace, monospace;
+  border: 1px solid var(--theme-border);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+[hidden] { display: none !important; }
+
+/* Inputs: olive fields with light text and mint placeholders. */
+input:not([type=checkbox]), select {
+  font: inherit;
+  color: var(--theme-input-text);
+  background: var(--theme-input);
+  border: 1px solid var(--theme-input-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  flex: 1;
+  min-width: 0;
+}
+input::placeholder { color: var(--theme-text-label); opacity: .85; }
+input:focus-visible, select:focus-visible, button:focus-visible, .button:focus-visible {
+  outline: 2px solid var(--theme-colour-alt-shade);
+  outline-offset: 2px;
+}
+input[type=checkbox] { accent-color: var(--theme-colour-alt-shade); width: 16px; height: 16px; }
+#speed { flex: 0 0 72px; }
+
+/* Buttons: light-blue secondary by default, deep blue for primary actions. */
+button, .button {
+  font: inherit;
+  color: var(--theme-button-alt-text);
+  background: var(--theme-button-alt);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+button:hover:not(:disabled), .button:hover { filter: brightness(1.06); }
+button.primary { background: var(--theme-button); color: var(--theme-button-text); }
+button.danger { background: transparent; color: var(--theme-danger); border-color: currentColor; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.list { list-style: none; padding: 0; margin: 0 0 6px; }
+.list li { display: flex; gap: 6px; margin-bottom: 4px; }
+.list li button:first-child {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--theme-input);
+  color: var(--theme-input-text);
+}
+.list li .meta { color: var(--theme-text-label); font-size: 12px; margin-left: 6px; }
+
+#status { min-height: 1.4em; font-size: 12px; }
+#status.error { color: var(--theme-danger); }
+
+/* Toggle switch */
+.switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; margin-bottom: 4px; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track {
+  position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px;
+  background: var(--theme-switch-off); transition: background .15s;
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: rgb(var(--theme-white)); box-shadow: 0 1px 2px rgba(0,0,0,.35); transition: left .15s;
+}
+.switch input:checked + .track { background: var(--theme-switch-on); }
+.switch input:checked + .track::after { left: 21px; }
+.switch input:focus-visible + .track { outline: 2px solid var(--theme-colour-alt-shade); outline-offset: 2px; }
+.switch input:disabled + .track { opacity: .5; }
+.switch:has(input:disabled) { cursor: not-allowed; color: var(--theme-text-muted); }
+
+/* Route waypoints (Leaflet divIcons - never set `transform`; Leaflet positions with it). */
+.wp {
+  border-radius: 50%;
+  background: var(--theme-waypoint);
+  border: 2px solid rgb(var(--theme-white));
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4);
+}
+.wp.first, .dot.first { background: var(--theme-waypoint-first); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; }
+#map.planning .wp.first.closable { box-shadow: 0 0 0 5px rgba(204, 238, 187, .7), 0 0 0 6px var(--theme-colour-main-shade); cursor: pointer; }
+#map.planning, #map.planning.leaflet-grab { cursor: crosshair; }
+
+/* Mode selector (Point / Route / Potter about) */
+.segmented {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  margin-bottom: 12px;
+}
+.segmented label { flex: 1; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmented span {
+  display: block;
+  text-align: center;
+  padding: 6px 4px;
+  font-size: 13px;
+  background: var(--theme-input);
+  color: var(--theme-input-text);
+  transition: background .15s;
+}
+.segmented label + label span { border-left: 1px solid var(--theme-border); }
+.segmented input:checked + span { background: var(--theme-button); color: var(--theme-button-text); font-weight: 600; }
+.segmented input:focus-visible + span { outline: 2px solid var(--theme-colour-alt-shade); outline-offset: -2px; }
+
+input.narrow { flex: 0 0 64px; }
+.warning {
+  font-size: 12px;
+  color: var(--theme-danger);
+  border-left: 3px solid currentColor;
+  padding: 2px 0 2px 8px;
+  margin: 0 0 8px;
+}
+.progress {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--theme-heading-bg);
+  color: var(--theme-text-label);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin: 0 0 8px;
+}
+code.coords {
+  flex: 1;
+  min-width: 0;
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--theme-input);
+  color: var(--theme-input-text);
+  border-radius: 6px;
+  padding: 6px 8px;
+  user-select: all;
+}
+
+/* Live position marker: a dot with a heading arrow and a soft pulse.
+   Rotation goes on the inner arrow - Leaflet owns the icon's `transform`. */
+.live {
+  border-radius: 50%;
+  background: var(--theme-live);
+  border: 3px solid rgb(var(--theme-white));
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45);
+  animation: live-pulse 2s ease-out infinite;
+}
+.live-arrow {
+  position: absolute;
+  inset: -12px;
+  display: block;
+  pointer-events: none;
+}
+.live-arrow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-bottom: 8px solid var(--theme-live);
+  border-top: 0;
+}
+.live.stopped { animation: none; opacity: .8; }
+@keyframes live-pulse {
+  0%   { box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 0 0 rgba(58, 86, 179, .45); }
+  100% { box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 0 14px rgba(58, 86, 179, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .live { animation: none; } }
+
+/* Leaflet controls in theme colours */
+.leaflet-bar a, .leaflet-bar a:hover {
+  background: var(--theme-input);
+  color: var(--theme-input-text);
+  border-bottom-color: rgba(0,0,0,.25);
+}
+.leaflet-container .leaflet-control-attribution {
+  background: rgba(204, 238, 187, .85);
+  color: var(--theme-colour-sub);
+}
+.leaflet-control-attribution a { color: var(--theme-colour-alt-shade); }
+
+@media (max-width: 700px) {
+  body { flex-direction: column; }
+  #panel { width: 100%; max-height: 55vh; border-right: 0; border-bottom: 1px solid var(--theme-border); }
+}

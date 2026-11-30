@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imagine Me Here Please</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <aside id="panel">
+    <h1>Imagine Me Here Please</h1>
+
+    <section>
+      <h2><label for="device">Device</label></h2>
+      <div class="row">
+        <select id="device"></select>
+        <button id="refresh" title="Refresh device list">↻</button>
+      </div>
+      <p id="device-meta" class="muted"></p>
+    </section>
+
+    <section>
+      <h2>Mode</h2>
+      <div class="segmented" role="radiogroup" aria-label="Mode">
+        <label><input type="radio" name="mode" value="point" checked><span>Point</span></label>
+        <label><input type="radio" name="mode" value="route"><span>Route</span></label>
+        <label><input type="radio" name="mode" value="potter"><span>Potter about</span></label>
+      </div>
+
+      <label class="switch">
+        <input id="spoof" type="checkbox" disabled>
+        <span class="track" aria-hidden="true"></span>
+        <span>Spoof location</span>
+      </label>
+      <p id="spoof-hint" class="muted"></p>
+      <p id="progress" class="progress" hidden></p>
+      <div id="playback-controls" hidden>
+        <div class="row">
+          <button id="pause" class="primary" title="Pause/resume here (P)">⏸ Pause</button>
+          <button id="step" title="While paused: move on by one update's worth of travel, then hold again" disabled>Step +1 s</button>
+        </div>
+        <div id="paused-at" class="row" hidden>
+          <code id="paused-coords" class="coords"></code>
+          <button id="copy-coords" title="Copy the held coordinates">Copy</button>
+        </div>
+      </div>
+
+      <div class="row" data-modes="route potter">
+        <input id="speed" type="number" min="0.1" max="300" step="0.1" value="1.4" aria-label="Speed in metres per second">
+        <span class="muted">m/s</span>
+        <select id="speed-preset" aria-label="Speed preset">
+          <option value="">Preset…</option>
+          <option value="1.4">Walk (1.4)</option>
+          <option value="3">Run (3)</option>
+          <option value="5">Cycle (5)</option>
+          <option value="13">City drive (13)</option>
+          <option value="31">Motorway (31)</option>
+        </select>
+      </div>
+      <div class="row" data-modes="route potter">
+        <label class="inline" for="interval">Update every</label>
+        <input id="interval" type="number" min="0.1" max="60" step="0.1" value="1" class="narrow"
+               aria-describedby="interval-help">
+        <span class="muted">s</span>
+      </div>
+      <p id="interval-help" class="muted" data-modes="route potter">
+        How often the phone is sent a new position. 1s matches a real iPhone's GPS, roughly. Go faster for
+        smoother movement, and slower for jumpier movement.
+        Applies the next time you start.
+      </p>
+      <p id="interval-warning" class="warning" data-modes="route potter" hidden></p>
+    </section>
+
+    <!-- Point / Potter: the pin -->
+    <section data-modes="point potter">
+      <h2 id="pin-heading">Pin</h2>
+      <div class="row">
+        <input id="coords" placeholder="51.5074, -0.1278" autocomplete="off" spellcheck="false" aria-label="Coordinates">
+        <button id="drop">Drop pin</button>
+      </div>
+      <p class="muted" data-modes="point">Click the map to drop the pin; drag it to adjust.</p>
+      <p class="muted" data-modes="potter">Pottering starts from the pin. Click the map to move it.</p>
+    </section>
+
+    <!-- Potter settings -->
+    <section data-modes="potter">
+      <h2>Wandering</h2>
+      <div class="row">
+        <label class="inline" for="turn-every">Change direction every</label>
+        <input id="turn-every" type="number" min="1" max="600" step="1" value="5" class="narrow">
+        <span class="muted">s</span>
+      </div>
+      <div class="row">
+        <label class="inline" for="max-turn">by up to ±</label>
+        <input id="max-turn" type="number" min="0" max="180" step="1" value="40" class="narrow">
+        <span class="muted">°</span>
+      </div>
+      <p class="muted">
+        Each turn eases in over the interval, so the path ranges from dead straight to a full circle.
+        Changes apply the next time you start.
+      </p>
+      <button id="trail-clear">Clear trail</button>
+    </section>
+
+    <section data-modes="point potter">
+      <h2>Presets</h2>
+      <ul id="presets" class="list"></ul>
+      <div class="row">
+        <input id="preset-name" placeholder="name" maxlength="64" autocomplete="off" aria-label="Preset name">
+        <button id="preset-save" title="Save the pin as a preset">Save pin</button>
+      </div>
+    </section>
+
+    <!-- Route -->
+    <section data-modes="route">
+      <h2>Route</h2>
+      <div class="row">
+        <button id="plan" class="primary">Plan route</button>
+        <button id="finish" hidden>Finish</button>
+        <button id="undo" title="Remove last point" hidden>Undo</button>
+        <button id="route-clear" class="danger" title="Discard route">Clear</button>
+      </div>
+      <p id="plan-help" class="muted" hidden>
+        Click to add points ◦ drag to adjust ◦ right-click to delete ◦
+        click the <span class="dot first"></span> first point to close the loop ◦ <kbd>Esc</kbd> to finish
+      </p>
+      <p id="route-stats" class="muted">No route yet.</p>
+      <label class="inline" title="When the route ends, start it again (loops play continuously; open routes jump back to the first point)">
+        <input id="loop" type="checkbox"> Repeat route when it finishes
+      </label>
+    </section>
+
+    <section data-modes="route">
+      <h2>Saved routes</h2>
+      <div class="row">
+        <input id="route-name" placeholder="route name" maxlength="64" autocomplete="off" aria-label="Route name">
+        <button id="route-save">Save</button>
+      </div>
+      <div class="row">
+        <label for="gpx" class="button">Import GPX</label>
+        <input id="gpx" type="file" accept=".gpx,application/gpx+xml" hidden>
+        <button id="export">Export GPX</button>
+      </div>
+      <ul id="routes" class="list"></ul>
+    </section>
+
+    <p id="status" role="status"></p>
+  </aside>
+  <main id="map"></main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
