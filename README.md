@@ -66,14 +66,28 @@ The first time you spoof, `imhp` mounts Apple's personalised Developer Disk Imag
 Presets and routes live together in one TOML library. Run `imhp preset path` to see where; on macOS it's `~/Library/Application Support/imhp/library.toml`. An older `presets.toml` in the same folder is still read.
 
 ```toml
-[presets.office]
-lat = 50.5
-lon = -0.1
+[presets.buckingham-palace]
+lat = 51.5014
+lon = -0.1419
 
-[routes.park-loop]
+[routes.nice-walk]
 closed = true
-points = [{ lat = 50.2, lon = -0.12 }, { lat = 50.2, lon = -0.13 }, { lat = 50.505, lon = -0.14 }]
+
+[[routes.nice-walk.points]]
+lat = 51.5024
+lon = -0.1421
+
+[[routes.nice-walk.points]]
+lat = 51.5035
+lon = -0.1437
+
+[[routes.nice-walk.points]]
+lat = 51.5027
+lon = -0.1480
 ```
+
+That's the layout `imhp` writes. If you're editing by hand, the compact equivalent also works:
+`points = [{ lat = 51.5024, lon = -0.1421 }, { lat = 51.5035, lon = -0.1437 }]`.
 
 ## How it works
 
