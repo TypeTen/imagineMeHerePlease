@@ -101,8 +101,9 @@ pub async fn is_mounted(provider: &dyn IdeviceProvider) -> Result<bool> {
     let dev_mode = mounter.query_developer_mode_status().await.context("querying Developer Mode status")?;
     if !dev_mode {
         bail!(
-            "Developer Mode is off. Run `imhp devmode reveal`, then on the phone: Settings → Privacy & Security → \
-             Developer Mode → On (the phone restarts; confirm after unlocking). Or run `imhp devmode enable`"
+            "Developer Mode is off. Reveal the setting (the app's \"Reveal Developer Mode setting\" button, or \
+             `imhp devmode reveal`), then on the phone: Settings → Privacy & Security → Developer Mode → On \
+             (the phone restarts; confirm after unlocking)"
         );
     }
     Ok(mounter.lookup_image("Personalized").await.is_ok())

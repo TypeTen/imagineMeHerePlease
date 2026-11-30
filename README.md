@@ -27,6 +27,8 @@ cargo install tauri-cli --version 2.12.5 --locked   # once, for packaging
 cd crates/desktop && cargo tauri build              # .app/.dmg, .msi/.exe, .AppImage/.deb
 ```
 
+> **macOS DMG fails with `Finder got an error: AppleEvent timed out (-1712)`?** The DMG step uses AppleScript to arrange the window in Finder, and your terminal (or VS Code) isn't allowed to control Finder. Either allow it under **System Settings → Privacy & Security → Automation → *your terminal* → Finder**, or skip the arrangement with `CI=true cargo tauri build`. That produces the same app in a plain DMG. The `hdiutil … is deprecated` lines are harmless warnings.
+
 Compared with `imhp serve`:
 - **No network port.** The window loads `imhp://localhost/`, and the app answers those requests in-process, so there's no token to copy.
 - **Native Save dialog** for Export GPX.
@@ -49,6 +51,7 @@ A key built into an app you hand to friends can be extracted from it. MapTiler's
 
 1. Connect the phone over USB, unlock it, and tap **Trust This Computer**.
 2. Turn on Developer Mode. If the phone has never been connected to Xcode (the other way of revealing the dev toggle on your device), the switch is hidden. So you can run `imhp devmode reveal`, first. Then go to **Settings -> Privacy & Security -> Developer Mode -> On**. The phone restarts; confirm when it comes back. Check it with `imhp devmode status`.
+   - In the app or `imhp serve`, the device panel checks this for you. If Developer Mode is off it shows the steps, a **Reveal Developer Mode setting** button and **Check again**. `imhp` never turns Developer Mode on itself; you always do that on the phone.
 3. *(For Wi-Fi)* In Finder, select the phone and tick **Show this iPhone when on Wi-Fi**. After that the phone appears in `imhp devices` as `wifi` whenever it's on the same network. Wi-Fi needs **iOS 17.4 or later**.
 
 The first time you spoof, `imhp` mounts Apple's personalised Developer Disk Image. This happens *generally* once per phone reboot and needs internet access to reach Apple's signing server.
@@ -65,7 +68,7 @@ The first time you spoof, `imhp` mounts Apple's personalised Developer Disk Imag
 | `imhp serve [--port N]` | Map UI on `127.0.0.1` (see below) |
 | `imhp preset add <name> <LAT> <LON>` / `list` / `remove` / `path` | Manage saved locations |
 | `imhp routes list` / `import <file> <name>` / `export <name> [-o file]` / `remove <name>` | Manage saved routes |
-| `imhp devmode status` / `reveal` / `enable` | Developer Mode helpers (`enable` restarts the phone and only works without a passcode) |
+| `imhp devmode status` / `reveal` | Check Developer Mode, or make its switch appear in Settings (you turn it on, on the phone) |
 | `imhp ddi fetch` / `status` / `mount` | Developer Disk Image helpers |
 
 ### Map UI (`imhp serve`)

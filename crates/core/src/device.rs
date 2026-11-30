@@ -195,9 +195,8 @@ pub enum DevmodeAction {
     /// Returns whether Developer Mode is on.
     Status,
     /// Makes the Developer Mode switch appear in Settings → Privacy & Security.
+    /// Turning it on is always left to the user, on the phone.
     Reveal,
-    /// Enables it directly (restarts the phone; only works without a passcode).
-    Enable,
 }
 
 /// Developer Mode helpers via AMFI. Returns the status for `Status`, `true` otherwise.
@@ -207,10 +206,6 @@ pub async fn devmode(provider: &dyn IdeviceProvider, action: DevmodeAction) -> R
         DevmodeAction::Status => amfi.get_developer_mode_status().await?,
         DevmodeAction::Reveal => {
             amfi.reveal_developer_mode_option_in_ui().await?;
-            true
-        }
-        DevmodeAction::Enable => {
-            amfi.enable_developer_mode().await?;
             true
         }
     })

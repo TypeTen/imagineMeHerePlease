@@ -215,6 +215,15 @@ dialog#ask .row { justify-content: flex-end; }
 .segmented input:focus-visible + span { outline: 2px solid var(--theme-colour-alt-shade); outline-offset: -2px; }
 
 input.narrow { flex: 0 0 64px; }
+.notice {
+  font-size: 12px;
+  border-left: 3px solid var(--theme-danger);
+  padding: 4px 0 4px 10px;
+  margin: 8px 0;
+}
+.notice p { margin: 0 0 6px; }
+.notice ol { margin: 0 0 8px; padding-left: 18px; }
+.notice li { margin-bottom: 3px; }
 .warning {
   font-size: 12px;
   color: var(--theme-danger);

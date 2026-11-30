@@ -150,9 +150,6 @@ enum DevmodeCmd {
     Status,
     /// Make the Developer Mode switch appear in Settings → Privacy & Security.
     Reveal,
-    /// Enable Developer Mode directly. The phone restarts; confirm after unlocking.
-    /// Only works on phones without a passcode - otherwise use `reveal` and the Settings switch.
-    Enable,
 }
 
 #[derive(Subcommand)]
@@ -475,12 +472,6 @@ async fn run(cli: Cli) -> Result<()> {
                         "Done. On the phone: Settings → Privacy & Security → Developer Mode → On.\n\
                          The phone restarts; after unlocking, tap Turn On to confirm."
                     );
-                }
-                DevmodeCmd::Enable => {
-                    device::devmode(&*provider, device::DevmodeAction::Enable).await.context(
-                        "enabling Developer Mode (phones with a passcode must use `imhp devmode reveal` + Settings)",
-                    )?;
-                    println!("Developer Mode enabled - the phone will restart. Confirm the prompt after unlocking.");
                 }
             }
         }

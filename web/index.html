@@ -19,6 +19,20 @@
         <button id="refresh" title="Refresh device list">↻</button>
       </div>
       <p id="device-meta" class="muted"></p>
+
+      <!-- Shown only when the selected phone has Developer Mode off. -->
+      <div id="devmode" class="notice" hidden>
+        <p><strong>Developer Mode is off.</strong> iOS only allows location spoofing with it on.</p>
+        <ol>
+          <li>Press <strong>Reveal Developer Mode setting</strong>. If the phone has never been connected to Xcode, the switch is hidden until you do.</li>
+          <li>On the phone: <strong>Settings → Privacy &amp; Security → Developer Mode → On</strong>.</li>
+          <li>The phone restarts. Unlock it, tap <strong>Turn On</strong>, then press <strong>Check again</strong>.</li>
+        </ol>
+        <div class="row">
+          <button id="devmode-reveal" class="primary">Reveal Developer Mode setting</button>
+          <button id="devmode-check">Check again</button>
+        </div>
+      </div>
     </section>
 
     <section>

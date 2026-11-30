@@ -336,6 +336,8 @@ pub fn router(app: Arc<App>) -> Router {
     let api = Router::new()
         .route("/env", get(api_env))
         .route("/devices", get(api_devices))
+        .route("/devmode", get(api_devmode_status))
+        .route("/devmode/reveal", post(api_devmode_reveal))
         .route("/location", post(api_set))
         .route("/clear", post(api_clear))
         .route("/library", get(api_library))
@@ -680,6 +682,32 @@ async fn api_devices(State(app): State<Shared>) -> ApiResult<Vec<DeviceRow>> {
         })
         .collect();
     Ok(Json(rows))
+}
+
+impl App {
+    /// A provider for the requested (or only) device, without opening a spoofing session.
+    async fn provider(&self, udid: Option<String>) -> Result<Box<dyn idevice::provider::IdeviceProvider>> {
+        let mut sel = self.selector.clone();
+        if udid.is_some() {
+            sel.udid = udid;
+        }
+        device::resolve(&sel).await?.provider()
+    }
+}
+
+/// Whether Developer Mode is on (read-only; needed before any spoofing works).
+async fn api_devmode_status(State(app): State<Shared>, Query(q): Query<DeviceQuery>) -> ApiResult<serde_json::Value> {
+    let provider = app.provider(q.udid).await?;
+    let enabled = device::devmode(&*provider, device::DevmodeAction::Status).await?;
+    Ok(Json(serde_json::json!({ "enabled": enabled })))
+}
+
+/// Makes the Developer Mode switch appear in the phone's Settings. Harmless:
+/// it doesn't turn anything on; the user does that on the phone.
+async fn api_devmode_reveal(State(app): State<Shared>, Json(q): Json<DeviceQuery>) -> ApiResult<serde_json::Value> {
+    let provider = app.provider(q.udid).await?;
+    device::devmode(&*provider, device::DevmodeAction::Reveal).await?;
+    Ok(Json(serde_json::json!({ "ok": true })))
 }
 
 #[derive(Deserialize)]

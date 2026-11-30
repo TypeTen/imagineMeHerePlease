@@ -8,7 +8,9 @@
       "Bash(git add *)",
       "Bash(cargo deny *)",
       "Bash(grep -E \"^\\(error|warning\\)\\\\[|^\\\\s+= |rejected|failed|ok$|FAILED\")",
-      "Bash(cargo update *)"
+      "Bash(cargo update *)",
+      "Bash(grep -n \"^async function loadDevices\\\\|const cur = devices.find\\\\|\\\\$\\(\\\\\"device\\\\\"\\).onchange\\\\|^let firstSync\\\\|  } catch \\(err\\) {\\\\n    fail\\(err\\);\" web/app.js)",
+      "Bash(grep -n '\\\\$\\(\"spoof\"\\).addEventListener' -A30 web/app.js)"
     ]
   }
 }

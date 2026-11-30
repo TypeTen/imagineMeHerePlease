@@ -311,6 +311,7 @@ $("spoof").addEventListener("change", async (e) => {
     }
   } catch (err) {
     fail(err);
+    if (String(err.message).includes("Developer Mode is off")) showDevmode(true);
   } finally {
     toggling = false;
     renderSpoof();
@@ -925,6 +926,12 @@ async function loadDevices() {
   }
   $("device-meta").textContent = meta;
 
+  // Check Developer Mode once per phone (read-only) so we can explain up front.
+  if (cur && !devmodeChecked.has(cur.udid)) {
+    devmodeChecked.add(cur.udid);
+    void checkDevmode(cur.udid);
+  }
+
   if (!inflight && !toggling && epoch === startEpoch && cur) {
     setLiveStatus(cur.location ? cur.playback : null);
     setSpoofing(Boolean(cur.location));
@@ -940,8 +947,42 @@ async function loadDevices() {
 $("refresh").onclick = () => loadDevices().then(() => setStatus("")).catch(fail);
 $("device").onchange = () => {
   firstSync = true;
+  showDevmode(false);
   loadDevices().catch(fail);
 };
+
+// ---------------------------------------------------------------------------
+// Developer Mode helper (status + reveal; the user turns it on, on the phone)
+// ---------------------------------------------------------------------------
+const devmodeChecked = new Set();
+
+function showDevmode(off) {
+  $("devmode").hidden = !off;
+}
+
+/** Reads Developer Mode status. Quiet unless `announce`, since a locked phone can't answer. */
+async function checkDevmode(id, { announce = false } = {}) {
+  try {
+    const q = new URLSearchParams(id ? { udid: id } : {});
+    const { enabled } = await api(`/devmode?${q}`);
+    if (id && id !== udid()) return; // selection changed meanwhile
+    showDevmode(!enabled);
+    if (announce) setStatus(enabled ? "Developer Mode is on - you're ready to spoof." : "Developer Mode is still off.");
+  } catch (e) {
+    if (announce) fail(e);
+  }
+}
+
+$("devmode-reveal").onclick = async () => {
+  try {
+    await api("/devmode/reveal", { method: "POST", json: { udid: udid() } });
+    setStatus("Done - on the phone, open Settings → Privacy & Security → Developer Mode.");
+  } catch (e) {
+    fail(e);
+  }
+};
+
+$("devmode-check").onclick = () => checkDevmode(udid(), { announce: true });
 
 setInterval(() => {
   if (document.visibilityState === "visible") loadDevices().catch(() => {});
