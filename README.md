@@ -2,6 +2,8 @@
 
 A small project that just spoofs GPS location data on connected iPhones (maybe even iPads).
 
+![Screenshot of the app running on MacOS displaying the Point Spoof operation to show your phone inside Buckingham Palace connecting to the phone over Wi-Fi.](resources/macos-app-point-wifi.png)
+
 `imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone. It just needs your phone to be in Developer mode, which this can also help you do by showing the option for you on your phone. Just search in this readme for `reveal` and you'll find some directions on how to do that stuff.
 
 > [!WARNING]
@@ -128,6 +130,26 @@ The first time you spoof, `imhp` mounts Apple's personalised Developer Disk Imag
 - **Repeat route when it finishes** starts the route again each time it ends. A closed loop goes round continuously; an open route jumps from its last point back to its first.
 - **On first open**, the map centres on the phone's spoofed location if it has one. iOS doesn't let a computer read the phone's real GPS, so otherwise the map centres on the computer's location (your browser asks for permission), since the phone is normally nearby. If you decline, it reopens where you last left it.
 - **Save / Import GPX / Export GPX.** Routes are saved to your library so the CLI can use them too (`imhp route <name>`). Imported GPX tracks become editable. Tracks with more than 400 points are shown as a line only.
+
+#### Spoof Types
+
+**Point**
+
+Screenshot of the app running on MacOS displaying the Point Spoof operation to show your phone inside Buckingham Palace connecting to the phone over Wi-Fi. My actual, true to life, real place of residence! :)
+
+![Screenshot of the app running on MacOS displaying the Point Spoof operation to show your phone inside Buckingham Palace connecting to the phone over Wi-Fi.](resources/macos-app-point-wifi.png)
+
+**Route**
+
+Screenshot of the app being served on Chrome displaying the Route Spoof operation to show your phone walkinging around Queens Gardens connecting to the phone over Wi-Fi.
+
+![Screenshot of the app being served on Chrome displaying the Route Spoof operation to show your phone inside walkinging around Queens Gardens connecting to the phone over Wi-Fi.](resources/chrome-browser-route-wifi.png)
+
+**Potter About**
+
+Screenshot of the app running on MacOS displaying the Potter About Spoof operation to show your phone walking randomly near Buckingham Palace connecting to the phone over Wi-Fi. I even added a little dotted line to see where you've had a potter. Can you walk on water? I apparently can. Or maybe it's like that boat bit in Pirates of the Carribean. That movie slaps tbf.
+
+![Screenshot of the app running on MacOS displaying the Potter About Spoof operation to show your phone walking randomly near Buckingham Palace connecting to the phone over Wi-Fi.](resources/macos-app-point-wifi.png)
 
 ### Global options
 
