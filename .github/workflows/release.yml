@@ -46,6 +46,8 @@ jobs:
 
       - name: Get Rust Cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}
 
       # Webview + tray libraries for the desktop app on Linux.
       - if: runner.os == 'Linux'
