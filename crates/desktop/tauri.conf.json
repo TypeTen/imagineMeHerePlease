@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Imagine Me Here Please",
-  "version": "0.2.0",
   "identifier": "dev.imhp.desktop",
   "build": {
     "frontendDist": "../../web"
@@ -15,7 +14,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "msi", "nsis", "appimage", "deb"],
+    "targets": ["dmg", "msi", "nsis", "appimage", "deb"],
     "category": "DeveloperTool",
     "shortDescription": "Spoof GPS on iOS 17+ devices for testing location-aware apps.",
     "longDescription": "Pin, route and potter-about GPS spoofing for iPhones over USB or Wi-Fi, for testing location services in apps under development.",

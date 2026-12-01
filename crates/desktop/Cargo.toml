@@ -1,6 +1,6 @@
 [package]
 name = "imhp-desktop"
-description = "Imagine Me Here Please — desktop app."
+description = "Imagine Me Here Please - desktop app."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

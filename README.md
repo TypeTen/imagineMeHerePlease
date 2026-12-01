@@ -2,19 +2,31 @@
 
 A small project that just spoofs GPS location data on connected iPhones (maybe even iPads).
 
-`imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone.
+`imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone. It just needs your phone to be in Developer mode, which this can also help you do by showing the option for you on your phone. Just search in this readme for `reveal` and you'll find some directions on how to do that stuff.
+
+> [!WARNING]
+> **The desktop apps on the [Releases](../../releases) page are unsigned.** I ain't made of money, so your OS will complain the first time you open it:
+> - **macOS:** if it says the app *"is damaged and can't be opened"* or *"cannot be verified"*, drag it into Applications and run `xattr -dr com.apple.quarantine "/Applications/Imagine Me Here Please.app"`, or open it once and then go to **System Settings -> Privacy & Security -> Open Anyway**.
+> - **Windows:** SmartScreen will say *"Windows protected your PC"*: click **More info -> Run anyway**.
+> - **Linux:** make the AppImage executable with `chmod +x Imagine*.AppImage`, or install the `.deb`.
+> - **Immutable Linux (like Bazzite)?:** 
+>
+> If that makes you uneasy, build it yourself from source (see [Desktop app](#desktop-app)).
+> And it should make you uneasy. It's a very swiftly growing epidemic with the advent of AI-coded stuff that people are growing lax on checking what they download and run.
+> You might have found this while looking for GPS Spoofing tools to cheat on Walking Games with, you're probably at risk of downloading malware in that case. Please be safe.
+> And further to using this to cheat in a game, I suggest never 'teleporting' where the game is concerned (travelling an insurmountable distance within a tiny length of time). Set it to running speed and make do. Or turn off background GPS, turn off the game, set your GPS, then give it 8 or so hours before turning the game back on.
 
 ## Quick start
 
 (This assumes the iPhone is in Developer mode, if it isn't then read [One-time phone setup](#one-time-phone-setup) first)
 
 ```sh
-cp .env.example .env          # optional: add your MapTiler key (see "Map tiles" below)
-cargo install --path crates/cli   # installs `imhp`
-imhp ddi fetch                # one-time: download the developer disk image (skip if Xcode is installed)
-imhp devices                  # list phones on USB / Wi-Fi
-imhp set 51.5014, -0.1419     # cli-interaction, this just holds the given location until Ctrl-C is pressed
-imhp serve                    # open the map UI in your browser
+cp .env.example .env               # optional: add your MapTiler key (see "Map tiles" below)
+cargo install --path crates/cli    # installs `imhp`
+imhp ddi fetch                     # one-time: download the developer disk image (skip if you already have the iOS image or Xcode is installed)
+imhp devices                       # list phones on USB / Wi-Fi
+imhp set 51.5014, -0.1419          # cli-interaction, this just holds the given location until Ctrl-C is pressed
+imhp serve                         # open the map UI in your browser
 ```
 
 ### Desktop app
@@ -22,12 +34,12 @@ imhp serve                    # open the map UI in your browser
 The same map UI as a native app (Tauri), with no local web server:
 
 ```sh
-cargo run -p imhp-desktop             # run it
-cargo install tauri-cli --version 2.12.5 --locked   # once, for packaging
-cd crates/desktop && cargo tauri build              # .app/.dmg, .msi/.exe, .AppImage/.deb
+cargo run -p imhp-desktop                         # run it
+cargo install tauri-cli --version 2.12.5 --locked # once, for packaging
+cd crates/desktop && cargo tauri build            # .app/.dmg, .msi/.exe, .AppImage/.deb
 ```
 
-> **macOS DMG fails with `Finder got an error: AppleEvent timed out (-1712)`?** The DMG step uses AppleScript to arrange the window in Finder, and your terminal (or VS Code) isn't allowed to control Finder. Either allow it under **System Settings → Privacy & Security → Automation → *your terminal* → Finder**, or skip the arrangement with `CI=true cargo tauri build`. That produces the same app in a plain DMG. The `hdiutil … is deprecated` lines are harmless warnings.
+> **macOS DMG fails with `Finder got an error: AppleEvent timed out (-1712)`?** The DMG step uses AppleScript to arrange the window in Finder, and your terminal (or VS Code) isn't allowed to control Finder. Either allow it under **System Settings -> Privacy & Security -> Automation -> *your terminal* -> Finder**, or skip the arrangement with `CI=true cargo tauri build`. That produces the same app in a plain DMG. The `hdiutil ... is deprecated` lines are harmless warnings.
 
 Compared with `imhp serve`:
 - **No network port.** The window loads `imhp://localhost/`, and the app answers those requests in-process, so there's no token to copy.
@@ -35,7 +47,29 @@ Compared with `imhp serve`:
 - **Tray menu** with Show, Pause all, Resume all, Stop spoofing and Quit. Closing the window while a phone is being spoofed keeps it running in the tray.
 - **Quitting always restores real GPS.**
 
-On Linux you'll need the webview libraries: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`. Unsigned builds show a Gatekeeper or SmartScreen warning the first time; on macOS, right-click the app and choose **Open**.
+On Linux you'll need webview libraries like: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`. Builds are unsigned, so see the warning at the top for getting past Gatekeeper or SmartScreen.
+
+#### Immutable Linux
+
+We can just install packages on host, but that's not suggested, so here's a distrobox alternative. But you do you, if you or your Agent knows better.
+
+```sh
+cp .env.example .env               # optional: add your MapTiler key (see "Map tiles" below)
+imhp ddi fetch                     # one-time: download the developer disk image (skip if you already have the iOS image)
+cargo install --path crates/cli    # installs `imhp` and will probably fail
+cargo run -p imhp-desktop          # run it and it will probably fail
+distrobox create --name tauri-dev --image registry.fedoraproject.org/fedora:45  # We're special, so we need to containerise it
+distrobox enter tauri-dev                                                       # Go into the container we just made
+# Copy and paste this entire block into the box and run it as one:
+sudo dnf install -y gcc webkit2gtk4.1-devel openssl-devel dbus-devel \
+  libappindicator-gtk3-devel librsvg2-devel libxdo-devel pkgconf-pkg-config
+cd "/var/home/conor/Documents/Development/Web/Imagine Me Here Please"
+cargo run -p imhp-desktop
+```
+
+That should then pop up the app in the distrobox. To get back out of it in your terminal once you've finished using the app, type `exit` or just close the terminal.
+
+To get back into it at any time type `distrobox enter tauri-dev` and then run `cargo run -p imhp-desktop` in there.
 
 ### Map tiles
 

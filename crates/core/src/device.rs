@@ -194,7 +194,7 @@ pub async fn unique_chip_id(provider: &dyn IdeviceProvider) -> Result<u64> {
 pub enum DevmodeAction {
     /// Returns whether Developer Mode is on.
     Status,
-    /// Makes the Developer Mode switch appear in Settings → Privacy & Security.
+    /// Makes the Developer Mode switch appear in Settings -> Privacy & Security.
     /// Turning it on is always left to the user, on the phone.
     Reveal,
 }

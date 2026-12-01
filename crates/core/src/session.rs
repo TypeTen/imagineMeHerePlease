@@ -1,7 +1,7 @@
 //! A live location-simulation session with one device.
 //!
-//! iOS 17+ path: lockdown → CoreDeviceProxy (CDTunnel) → userspace TCP stack →
-//! RemoteServiceDiscovery → DVT instruments → LocationSimulation channel.
+//! iOS 17+ path: lockdown -> CoreDeviceProxy (CDTunnel) -> userspace TCP stack ->
+//! RemoteServiceDiscovery -> DVT instruments -> LocationSimulation channel.
 //!
 //! iOS only keeps the simulated location while this connection is open, so
 //! each session is an actor task that owns the tunnel, re-asserts the last

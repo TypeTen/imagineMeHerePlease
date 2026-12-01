@@ -2,14 +2,14 @@
 //!
 //! The same [`router`] is mounted two ways:
 //!
-//! * **`imhp serve`** ([`Access::Token`]) — over TCP on 127.0.0.1. Because the
+//! * **`imhp serve`** ([`Access::Token`]) - over TCP on 127.0.0.1. Because the
 //!   server can move a real phone's GPS:
 //!   - it binds to 127.0.0.1 only (never 0.0.0.0);
 //!   - every API/tile call needs a random per-run token (constant-time
 //!     compared) that only appears in the URL printed to your terminal;
 //!   - `Host` must be 127.0.0.1/localhost on our port (blocks DNS rebinding);
 //!   - a cross-site `Origin` is rejected on all API requests.
-//! * **Desktop app** ([`Access::Desktop`]) — handed requests in-process through
+//! * **Desktop app** ([`Access::Desktop`]) - handed requests in-process through
 //!   a private URL scheme of the app's own webview. There is no socket, so no
 //!   token is needed.
 //!
@@ -397,7 +397,7 @@ pub async fn serve(
     axum::serve(listener, router(app))
         .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
-            eprintln!("\nClearing simulated locations…");
+            eprintln!("\nClearing simulated locations...");
             shutdown_app.shutdown().await;
         })
         .await?;
@@ -737,7 +737,7 @@ async fn api_library(State(app): State<Shared>) -> ApiResult<Library> {
     Ok(Json(Library::load(&app.library_path)?))
 }
 
-/// Load → mutate → save the library under a lock, returning the new state.
+/// Load -> mutate -> save the library under a lock, returning the new state.
 async fn edit_library(app: &App, f: impl FnOnce(&mut Library) -> Result<()>) -> ApiResult<Library> {
     let _guard = app.library_lock.lock().await;
     let mut lib = Library::load(&app.library_path)?;

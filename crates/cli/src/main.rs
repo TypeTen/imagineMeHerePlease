@@ -82,7 +82,7 @@ enum Cmd {
         /// Keep going: start the route again each time it finishes.
         #[arg(long = "repeat", alias = "loop")]
         repeat: bool,
-        /// Seconds between position updates (0.1–60; 1 matches real iPhone GPS).
+        /// Seconds between position updates (0.1-60; 1 matches real iPhone GPS).
         #[arg(long, default_value_t = route::DEFAULT_INTERVAL_S)]
         interval: f64,
     },
@@ -104,7 +104,7 @@ enum Cmd {
         /// Largest direction change, in degrees either way.
         #[arg(long, default_value_t = potter::DEFAULT_MAX_TURN_DEG)]
         max_turn: f64,
-        /// Seconds between position updates (0.1–60; 1 matches real iPhone GPS).
+        /// Seconds between position updates (0.1-60; 1 matches real iPhone GPS).
         #[arg(long, default_value_t = route::DEFAULT_INTERVAL_S)]
         interval: f64,
     },
@@ -148,7 +148,7 @@ enum Cmd {
 enum DevmodeCmd {
     /// Show whether Developer Mode is enabled.
     Status,
-    /// Make the Developer Mode switch appear in Settings → Privacy & Security.
+    /// Make the Developer Mode switch appear in Settings -> Privacy & Security.
     Reveal,
 }
 
@@ -469,7 +469,7 @@ async fn run(cli: Cli) -> Result<()> {
                 DevmodeCmd::Reveal => {
                     device::devmode(&*provider, device::DevmodeAction::Reveal).await?;
                     println!(
-                        "Done. On the phone: Settings → Privacy & Security → Developer Mode → On.\n\
+                        "Done. On the phone: Settings -> Privacy & Security -> Developer Mode -> On.\n\
                          The phone restarts; after unlocking, tap Turn On to confirm."
                     );
                 }

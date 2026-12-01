@@ -1,4 +1,4 @@
-//! Imagine Me Here Please — desktop app.
+//! Imagine Me Here Please - desktop app.
 //!
 //! A Tauri shell around the same UI and API as `imhp serve`, without a server:
 //! the window loads `imhp://localhost/` and every request to that private

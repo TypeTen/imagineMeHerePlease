@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn there_and_back_quarter_time_is_halfway_out() {
-        // A two-point closed route is A → B → A.
+        // A two-point closed route is A -> B -> A.
         let (a, b) = (c(51.5, -0.12), c(51.5, -0.10));
         let len = a.distance_m(&b);
         let mut p = RoutePlayer::new(vec![a, b, a], len / 100.0, Duration::from_secs(1)).unwrap();

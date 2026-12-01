@@ -23,7 +23,7 @@ fn main() {
         println!("cargo:rerun-if-env-changed={key}");
         let value = std::env::var(key).ok().filter(|v| !v.is_empty()).or_else(|| file_vars.get(*key).cloned());
         if let Some(v) = value {
-            // Exposed to the crate as `option_env!("IMHP_BUILD_…")`.
+            // Exposed to the crate as `option_env!("IMHP_BUILD_...")`.
             println!("cargo:rustc-env=IMHP_BUILD_{}={v}", key.trim_start_matches("IMHP_"));
         }
     }

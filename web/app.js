@@ -301,7 +301,7 @@ $("spoof").addEventListener("change", async (e) => {
   renderSpoof();
   try {
     if (want) {
-      setStatus("Connecting to device…");
+      setStatus("Connecting to device...");
       await START[mode]();
       setSpoofing(true);
     } else {
@@ -481,7 +481,7 @@ function renderPlaybackControls(s) {
 async function setPaused(paused) {
   try {
     const res = await api("/playback/pause", { method: "POST", json: { udid: udid(), paused } });
-    setStatus(paused ? `Paused at ${fmtCoord(res.position)} — the device is holding there.` : "Resumed.");
+    setStatus(paused ? `Paused at ${fmtCoord(res.position)} - the device is holding there.` : "Resumed.");
   } catch (e) {
     fail(e);
   }
@@ -909,7 +909,7 @@ async function loadDevices() {
     ...devices.map((d) => {
       const o = document.createElement("option");
       o.value = d.udid;
-      o.textContent = `${d.name || d.udid.slice(0, 12) + "…"} (${d.transport})`;
+      o.textContent = `${d.name || d.udid.slice(0, 12) + "..."} (${d.transport})`;
       return o;
     }),
   );
@@ -976,7 +976,7 @@ async function checkDevmode(id, { announce = false } = {}) {
 $("devmode-reveal").onclick = async () => {
   try {
     await api("/devmode/reveal", { method: "POST", json: { udid: udid() } });
-    setStatus("Done - on the phone, open Settings → Privacy & Security → Developer Mode.");
+    setStatus("Done - on the phone, open Settings -> Privacy & Security -> Developer Mode.");
   } catch (e) {
     fail(e);
   }

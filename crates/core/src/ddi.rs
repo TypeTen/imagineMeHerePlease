@@ -102,7 +102,7 @@ pub async fn is_mounted(provider: &dyn IdeviceProvider) -> Result<bool> {
     if !dev_mode {
         bail!(
             "Developer Mode is off. Reveal the setting (the app's \"Reveal Developer Mode setting\" button, or \
-             `imhp devmode reveal`), then on the phone: Settings → Privacy & Security → Developer Mode → On \
+             `imhp devmode reveal`), then on the phone: Settings -> Privacy & Security -> Developer Mode -> On \
              (the phone restarts; confirm after unlocking)"
         );
     }
@@ -116,7 +116,7 @@ pub async fn ensure_mounted(provider: &dyn IdeviceProvider, ddi_dir: Option<&Pat
         return Ok(());
     }
     let files = find_source(ddi_dir)?;
-    eprintln!("Mounting Developer Disk Image (one-time per boot; needs internet to reach Apple's signing server)…");
+    eprintln!("Mounting Developer Disk Image (one-time per boot; needs internet to reach Apple's signing server)...");
 
     let image = tokio::fs::read(&files.image).await?;
     let trust_cache = tokio::fs::read(&files.trust_cache).await?;
@@ -146,7 +146,7 @@ pub async fn fetch() -> Result<PathBuf> {
     for (name, want) in FETCH_FILES {
         let url =
             format!("https://raw.githubusercontent.com/doronz88/DeveloperDiskImage/{FETCH_COMMIT}/{FETCH_DIR}/{name}");
-        eprintln!("Downloading {name}…");
+        eprintln!("Downloading {name}...");
         let bytes = client.get(&url).send().await?.error_for_status()?.bytes().await?;
         let got = hex(&Sha256::digest(&bytes));
         if got != *want {

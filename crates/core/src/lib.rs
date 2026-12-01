@@ -1,4 +1,4 @@
-//! Imagine Me Here Please — core engine.
+//! Imagine Me Here Please - core engine.
 //!
 //! GPS spoofing for iOS 17+ devices over USB or Wi-Fi, plus the map UI's API.
 //! Used by the `imhp` CLI and the desktop app.

@@ -23,7 +23,7 @@ const BUILD_MAP: Option<&str> = option_env!("IMHP_BUILD_MAPTILER_MAP");
 const DEFAULT_MAP: &str = "streets-v2";
 const DEFAULT_USER_AGENT: &str = concat!("imhp/", env!("CARGO_PKG_VERSION"));
 
-/// Tiles kept in memory (256 px PNGs are ~10–40 KB, so this is ≲ 60 MB worst case).
+/// Tiles kept in memory (256 px PNGs are ~10-40 KB, so this is ≲ 60 MB worst case).
 const CACHE_TILES: usize = 1500;
 
 #[derive(Debug, Clone)]
