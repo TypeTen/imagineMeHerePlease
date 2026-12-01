@@ -5,15 +5,20 @@ A small project that just spoofs GPS location data on connected iPhones (maybe e
 `imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone. It just needs your phone to be in Developer mode, which this can also help you do by showing the option for you on your phone. Just search in this readme for `reveal` and you'll find some directions on how to do that stuff.
 
 > [!WARNING]
-> **The desktop apps on the [Releases](../../releases) page are unsigned.** I ain't made of money, so your OS will complain the first time you open it:
+> **The desktop apps on the [Releases](../../releases) page are unsigned.**
+>
+> I ain't made of money, so your OS will probably complain the first time you open it in one of these ways:
 > - **macOS:** if it says the app *"is damaged and can't be opened"* or *"cannot be verified"*, drag it into Applications and run `xattr -dr com.apple.quarantine "/Applications/Imagine Me Here Please.app"`, or open it once and then go to **System Settings -> Privacy & Security -> Open Anyway**.
 > - **Windows:** SmartScreen will say *"Windows protected your PC"*: click **More info -> Run anyway**.
 > - **Linux:** make the AppImage executable with `chmod +x Imagine*.AppImage`, or install the `.deb`.
 > - **Immutable Linux (like Bazzite)?:** 
 >
 > If that makes you uneasy, build it yourself from source (see [Desktop app](#desktop-app)).
+>
 > And it should make you uneasy. It's a very swiftly growing epidemic with the advent of AI-coded stuff that people are growing lax on checking what they download and run.
+>
 > You might have found this while looking for GPS Spoofing tools to cheat on Walking Games with, you're probably at risk of downloading malware in that case. Please be safe.
+>
 > And further to using this to cheat in a game, I suggest never 'teleporting' where the game is concerned (travelling an insurmountable distance within a tiny length of time). Set it to running speed and make do. Or turn off background GPS, turn off the game, set your GPS, then give it 8 or so hours before turning the game back on.
 
 ## Quick start
