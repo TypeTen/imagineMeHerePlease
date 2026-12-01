@@ -1,6 +1,5 @@
 # Imagine Me Here Please
 
-
 A small project that just spoofs GPS location data on connected iPhones (maybe even iPads). I thought asking my phone nicely might get it to play ball a bit better.
 
 ![Screenshot of the app running on MacOS displaying the Point Spoof operation to show your phone inside Buckingham Palace connecting to the phone over Wi-Fi.](resources/macos-app-point-wifi.png)
@@ -23,6 +22,8 @@ A small project that just spoofs GPS location data on connected iPhones (maybe e
 > You might have found this while looking for GPS Spoofing tools to cheat on Walking Games with, you're probably at risk of downloading malware in that case. Please be safe.
 >
 > And further to using this to cheat in a game, I suggest never 'teleporting' where the game is concerned (travelling an insurmountable distance within a tiny length of time). Set it to running speed and make do. Or turn off background GPS, turn off the game, set your GPS, then give it 8 or so hours before turning the game back on.
+>
+> This is also not to mention that any Walking Game with it's salt is going to check isSimulatedBySoftware anyway, which this, by being software that simulates a geolocation flags as true. If you want to circumnavigate that, you're going to need a jailbroken phone, and that's not what this does.
 
 ## Quick start
 
