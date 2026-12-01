@@ -1,10 +1,11 @@
 # Imagine Me Here Please
 
-A small project that just spoofs GPS location data on connected iPhones (maybe even iPads).
+
+A small project that just spoofs GPS location data on connected iPhones (maybe even iPads). I thought asking my phone nicely might get it to play ball a bit better.
 
 ![Screenshot of the app running on MacOS displaying the Point Spoof operation to show your phone inside Buckingham Palace connecting to the phone over Wi-Fi.](resources/macos-app-point-wifi.png)
 
-`imhp` is a Rust CLI and desktop app for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone. It just needs your phone to be in Developer mode, which this can also help you do by showing the option for you on your phone. Just search in this readme for `reveal` and you'll find some directions on how to do that stuff.
+`imhp` is basically a Rust CLI and desktop 'app' for testing location-aware apps on real iOS 17+ devices. It can hold a fixed point, plan a route on a map and play it back at a given speed, or wander somewhat randomly according to user-defined constraints; over USB or Wi-Fi. There's no jailbreak, Xcode isn't required, and nothing is installed on the phone. It just needs your phone to be in Developer mode, which this can also help you do by showing the option for you on your phone. Just search in this readme for `reveal` and you'll find some directions on how to do that stuff.
 
 > [!WARNING]
 > **The desktop apps on the [Releases](../../releases) page are unsigned.**
